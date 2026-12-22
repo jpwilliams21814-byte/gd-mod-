@@ -1,0 +1,39 @@
+name: Unzip and Build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: Android64, os: ubuntu-latest }
+          - { target: Android32, os: ubuntu-latest }
+          - { target: Win64, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip mod
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null; then
+            unzip -o remix-finder.zip -d mod
+          else
+            7z x remix-finder.zip -omod -y
+          fi
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          path: mod
+          target: ${{ matrix.target }}
+          combine: true
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: geode-sdk/build-geode-mod/combine@main
+        id: combine
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remix-finder
+          path: ${{ steps.combine.outputs.build-output }}
